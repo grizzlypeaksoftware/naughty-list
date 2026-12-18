@@ -613,7 +613,7 @@ function drawBanner(dt) {
 /* ---------- rules ---------- */
 function makeList(lv) {
   G.used = new Set(G.houses.map(h => h.name));          // fresh town each level (minus houses still on screen)
-  const n = Math.min(2 + Math.floor(lv / 2), 5);
+  const n = Math.min(3 + Math.floor(lv / 2), 8);         // 3 names on level 1, growing to 8
   if (lv < 3) {
     const s = shuffle(EASY);
     G.list = s.slice(0, n); G.decoys = []; G.nice = s.slice(n); G.decoyChance = 0;
