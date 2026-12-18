@@ -67,6 +67,10 @@ python3 -m http.server 8000
 
 Then open http://localhost:8000. Adding `#debug` to the address shows the audio state at the bottom of the screen, which helps when a phone refuses to play sound.
 
+## Version
+
+The version number shows in the bottom-right corner of the title and game-over screens. It is the `?v=` number on the script and style tags in `index.html`; bump all three together with each release.
+
 ## License
 
 MIT. Copyright (c) 2026 Shane Larson, Grizzly Peak Software. See [LICENSE](LICENSE).

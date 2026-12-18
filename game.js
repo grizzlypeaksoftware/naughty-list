@@ -2,6 +2,7 @@
 (() => {
 'use strict';
 const $ = id => document.getElementById(id);
+const VERSION = 'v' + ((document.currentScript && document.currentScript.src.match(/[?&]v=(\d+)/)) || [0, '?'])[1];   // the ?v= number in index.html
 const cv = $('c'), ctx = cv.getContext('2d');
 const app = $('app'), controls = $('controls');
 const btnCoal = $('btnCoal'), btnGift = $('btnGift');
@@ -1053,6 +1054,7 @@ function icon(cvs, fn) { const c = cvs.getContext('2d'), s = cvs.width / 24; fn(
 icon(btnCoal.querySelector('canvas'), drawCoal); icon(btnGift.querySelector('canvas'), (c, x, y, s) => drawPresent(c, x, y + s * 1.5, s * 0.9, 0));
 icon($('howCoal'), drawCoal); icon($('howGift'), (c, x, y, s) => drawPresent(c, x, y + s * 1.5, s * 0.9, 0));
 $('bestTitle').textContent = best;
+for (const el of document.querySelectorAll('.ver')) el.textContent = VERSION;
 resize();
 if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('700 20px Fredoka'), document.fonts.load('400 20px "Lilita One"')]).then(() => { fontsReady = document.fonts.check('400 20px "Lilita One"'); }).catch(() => {});
 if (location.hash === '#debug') window.__NL = G;

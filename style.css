@@ -111,3 +111,4 @@ body{font-family:"Fredoka",ui-rounded,"Arial Rounded MT Bold","Trebuchet MS","Se
 .cta{max-width:92%;white-space:nowrap}
 #again{font-size:clamp(24px,4dvh,36px);padding-left:clamp(26px,8vw,44px);padding-right:clamp(26px,8vw,44px)}
 .tip{font-size:clamp(11px,1.6dvh,14px);white-space:nowrap}
+.ver{position:absolute;right:10px;bottom:calc(6px + env(safe-area-inset-bottom));font:600 11px/1 monospace;color:rgba(255,255,255,.55);pointer-events:none}
