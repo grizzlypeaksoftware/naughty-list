@@ -897,8 +897,10 @@ btnCoal.addEventListener('pointerdown', e => press(btnCoal, 'coal', e));
 btnGift.addEventListener('pointerdown', e => press(btnGift, 'gift', e));
 for (const ev of ['contextmenu', 'dblclick', 'gesturestart']) document.addEventListener(ev, e => e.preventDefault());
 document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
-$('play').addEventListener('click', startGame);
-$('again').addEventListener('click', startGame);
+for (const id of ['play', 'again']) {
+  $(id).addEventListener('touchend', () => AudioSys.init(), { passive: true });   // create + unlock audio inside the touch itself
+  $(id).addEventListener('click', startGame);
+}
 const muteBtn = $('mute');
 const syncMute = () => muteBtn.classList.toggle('off', AudioSys.isMuted());
 muteBtn.addEventListener('click', () => { AudioSys.init(); AudioSys.setMuted(!AudioSys.isMuted()); syncMute(); });

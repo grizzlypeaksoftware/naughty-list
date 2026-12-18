@@ -18,10 +18,48 @@ const AudioSys = (() => {
       const d = nbuf.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     }
-    if (ac.state === 'suspended') ac.resume();
+    unlock();
     return true;
   }
-  const ok = () => ac && ac.state === 'running';
+
+  /* ---- iOS: three separate things must all happen inside a real tap ----
+     1. resume() the context (it starts 'suspended', and can become 'interrupted')
+     2. actually start a sound in that same tap, or Safari keeps the context locked
+     3. Web Audio obeys the ring/silent switch unless a media element is playing,
+        so loop a silent <audio> (generated here, no file) to move the page onto
+        the media channel; newer iOS also has navigator.audioSession for this. */
+  let silentEl = null, primed = false;
+  function silentWav() {
+    const n = 4000, b = new Uint8Array(44 + n), v = new DataView(b.buffer);
+    const str = (o, t) => { for (let i = 0; i < t.length; i++) b[o + i] = t.charCodeAt(i); };
+    str(0, 'RIFF'); v.setUint32(4, 36 + n, true); str(8, 'WAVEfmt '); v.setUint32(16, 16, true);
+    v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true);
+    v.setUint16(32, 1, true); v.setUint16(34, 8, true); str(36, 'data'); v.setUint32(40, n, true);
+    b.fill(128, 44);
+    return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+  }
+  function unlock() {
+    if (!ac) return;
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+    if (ac.state !== 'running') { try { const p = ac.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+    if (!primed || ac.state !== 'running') {
+      try { const s = ac.createBufferSource(); s.buffer = ac.createBuffer(1, 1, 22050); s.connect(ac.destination); s.start(0); primed = true; } catch (e) {}
+    }
+    try {
+      if (!silentEl) {
+        silentEl = document.createElement('audio');
+        silentEl.setAttribute('playsinline', ''); silentEl.setAttribute('x-webkit-airplay', 'deny');
+        silentEl.loop = true; silentEl.preload = 'auto'; silentEl.src = silentWav();
+      }
+      if (silentEl.paused && !document.hidden) { const p = silentEl.play(); if (p && p.catch) p.catch(() => {}); }
+    } catch (e) {}
+  }
+  // any touch at all re-arms audio: covers the first tap, returning from another app, a phone call, etc.
+  for (const ev of ['touchstart', 'touchend', 'pointerdown', 'pointerup', 'mousedown', 'click', 'keydown'])
+    window.addEventListener(ev, () => { if (ac) unlock(); }, { capture: true, passive: true });
+
+  // schedule even while the context is still waking up: the first sounds then play the moment it does
+  const ok = () => ac && ac.state !== 'closed';
   const R = (a, b) => a + Math.random() * (b - a);
   const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 
@@ -207,9 +245,9 @@ const AudioSys = (() => {
     muted = m; try { localStorage.setItem('naughtylist.muted', m ? '1' : '0'); } catch (e) {}
     if (out) out.gain.value = m ? 0 : 0.65;
   }
-  function suspend() { if (ac && ac.state === 'running') ac.suspend(); }
-  function resume() { if (ac && ac.state === 'suspended') ac.resume(); }
+  function suspend() { if (ac && ac.state === 'running') ac.suspend(); if (silentEl) silentEl.pause(); }
+  function resume() { unlock(); }
 
   return { init, thunk, tok, jingle, chime, cheer, wail, plop, fanfare, combo, gameOver, evil, smash, splat, perfect, gust,
-           musicStart, musicStop, setLevel, setMuted, isMuted: () => muted, suspend, resume };
+           musicStart, musicStop, setLevel, setMuted, isMuted: () => muted, suspend, resume, state: () => (ac ? ac.state : 'none') };
 })();
