@@ -8,7 +8,7 @@ Built live in 60 minutes. [Watch how](https://www.youtube.com/watch?v=wDwFtABlA0
 
 ## How to play
 
-Houses scroll by under the sleigh, each with a name on it. The naughty list is at the top of the screen.
+Houses scroll by under the sleigh, each with a name on it. The naughty list is at the top of the screen. Nobody shares a name within a level, so every name on the list belongs to exactly one house.
 
 - **Name on the list?** Left thumb drops **coal**.
 - **Everyone else?** Right thumb drops a **present**.
@@ -19,6 +19,7 @@ Wrong cargo, a missed house or a drop that bounces off the roof costs Christmas 
 
 It gets harder as you go:
 
+- The list starts with 3 names and grows to 8 by level 10.
 - The list changes every level, and sometimes mid-level.
 - Names start to look alike (Tim, Tom, Tam).
 - Blizzards speed everything up.
