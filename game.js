@@ -46,7 +46,7 @@ const G = {
   houses: [], items: [], parts: [], floats: [], toSpawn: 0, spawnDelay: 0, speed: 60, scroll: 0,
   shake: 0, flash: 0, flashCol: '255,40,60', banner: null, listPop: 0, inter: 0, kick: 0, lastDrop: -1,
   overT: 0, overShown: false, hints: 0, lastName: '', runKind: 0, runLen: 0, colIdx: 0, target: null, scorePop: 0,
-  snowCover: 0, sinceSnow: 0, snowSeen: 0, balls: [], rush: 0, rushCd: 20, swapped: false, levelCount: 6, punch: 0, rings: [], freeze: { coal: 0, gift: 0 }, dread: 0,
+  snowCover: 0, sinceSnow: 0, snowSeen: 0, balls: [], rush: 0, rushCd: 20, swapped: false, levelCount: 6, punch: 0, rings: [], freeze: { coal: 0, gift: 0 }, dread: 0, delivered: 0, bestMult: 1, smashed: 0, startedAt: -9,
 };
 let stars = [], flakes = [], shooting = null;
 
@@ -715,7 +715,7 @@ function bonk(it, y, onRoof) {                        // cargo that didn't find 
   if (G.spirit <= 0) { G.spirit = 0; gameOver(); }
 }
 function smash(h) {
-  G.streak++; G.mult = Math.min(5, 1 + Math.floor(G.streak / 5));
+  G.streak++; G.mult = Math.min(5, 1 + Math.floor(G.streak / 5)); G.smashed++; G.bestMult = Math.max(G.bestMult, G.mult);
   const pts = 50 * G.mult, y = aimY(h); G.score += pts; G.scorePop = 1; G.spirit = Math.min(100, G.spirit + 5);
   burst(h.x, y + 20 * S, 46, 'confetti', { s0: 120, s1: 480, life: 1.4, col: ['#fff', '#e6eeff', '#bcd0ff'] });
   burst(h.x, y, 18, 'soot', { up: true, s0: 30, s1: 160 }); burst(h.x, y, 16, 'spark', { s0: 100, s1: 380 });
@@ -756,7 +756,7 @@ function snowHit() {
 }
 function good(h, type, perfect) {
   G.streak++;
-  const m = Math.min(5, 1 + Math.floor(G.streak / 5)), up = m > G.mult; G.mult = m;
+  const m = Math.min(5, 1 + Math.floor(G.streak / 5)), up = m > G.mult; G.mult = m; G.delivered++; G.bestMult = Math.max(G.bestMult, m);
   const pts = 10 * m * (perfect ? 2 : 1); G.score += pts; G.scorePop = 1; G.punch = perfect ? 1.6 : 1;
   G.rings.push({ x: aimX(h), y: aimY(h), t: 0, col: perfect ? '140,255,170' : type === 'coal' ? '200,210,235' : '255,220,120' });
   if (perfect) { burst(aimX(h), aimY(h), 22, 'spark', { s0: 120, s1: 420, life: 1 }); AudioSys.perfect(); G.flash = Math.max(G.flash, 0.22); G.flashCol = '140,255,170'; }
@@ -785,10 +785,11 @@ function bad(h, why) {
 }
 function setBanner(big, small, col, max) { G.banner = { big, small, col, t: 0, max: max || 1.9 }; }
 function startGame() {
+  if (G.mode === 'play' && G.t - G.startedAt < 0.6) return;      // a tap and a key press can both fire
   AudioSys.init();
   Object.assign(G, { mode: 'play', score: 0, spirit: 100, shownSpirit: 100, level: 1, streak: 0, mult: 1, houses: [], items: [], floats: [],
     toSpawn: 6, spawnDelay: 1.5, inter: 0, overT: 0, overShown: false, hints: 4, lastName: '', runLen: 0, flash: 0, shake: 0, listPop: 1,
-    snowCover: 0, sinceSnow: 0, snowSeen: 0, balls: [], rush: 0, rushCd: 16, swapped: false, levelCount: 6, freeze: { coal: 0, gift: 0 }, dread: 0, rings: [] });
+    snowCover: 0, sinceSnow: 0, snowSeen: 0, balls: [], rush: 0, rushCd: 16, swapped: false, levelCount: 6, freeze: { coal: 0, gift: 0 }, dread: 0, rings: [], delivered: 0, bestMult: 1, smashed: 0, startedAt: G.t, parts: [] });
   makeList(1);
   $('title').classList.add('hidden'); $('over').classList.add('hidden');
   setBanner('CHRISTMAS EVE!', 'Check the list. Check it twice.', '#ffd166', 2.2);
@@ -818,6 +819,7 @@ function showOver() {
   $('newBest').classList.toggle('hidden', !G.newBest);
   const s = G.score, rank = s < 100 ? 'Elf Intern' : s < 300 ? 'Sleigh Trainee' : s < 700 ? 'Chimney Sniper' : s < 1500 ? 'List Legend' : "Santa's Favourite";
   $('rank').innerHTML = `You reached level ${G.level}. Rank: <b>${rank}</b>`;
+  $('stats').textContent = `${G.delivered} deliveries  ·  best combo x${G.bestMult}  ·  ${G.smashed} snowm${G.smashed === 1 ? 'a' : 'e'}n smashed`;
   $('over').classList.remove('hidden');
 }
 
@@ -985,6 +987,13 @@ for (const id of ['play', 'again']) {
   $(id).addEventListener('touchend', () => AudioSys.init(), { passive: true });   // create + unlock audio inside the touch itself
   $(id).addEventListener('click', startGame);
 }
+$('share').addEventListener('click', async () => {
+  const url = location.href.split('#')[0], text = `I scored ${G.score} on Naughty List before Christmas got cancelled. Beat that!`;
+  try {
+    if (navigator.share) await navigator.share({ title: 'Naughty List', text, url });
+    else { await navigator.clipboard.writeText(`${text} ${url}`); $('share').textContent = 'Copied! Paste it anywhere'; setTimeout(() => { $('share').textContent = 'Challenge a friend'; }, 2200); }
+  } catch (e) {}
+});
 const muteBtn = $('mute');
 const syncMute = () => muteBtn.classList.toggle('off', AudioSys.isMuted());
 // if the phone still hasn't let audio start, the sound button flashes until a tap wakes it
@@ -1010,7 +1019,6 @@ icon($('howCoal'), drawCoal); icon($('howGift'), (c, x, y, s) => drawPresent(c, 
 $('bestTitle').textContent = best;
 resize();
 if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('700 20px Fredoka'), document.fonts.load('400 20px "Lilita One"')]).then(() => { fontsReady = document.fonts.check('400 20px "Lilita One"'); }).catch(() => {});
-if (location.hash === '#play') startGame();
-window.__NL = G;
+if (location.hash === '#debug') window.__NL = G;
 requestAnimationFrame(frame);
 })();

@@ -6,10 +6,21 @@
 <meta name="theme-color" content="#050a24">
 <meta name="description" content="Naughty List: coal for the naughty, presents for everyone else. A Christmas Eve arcade game built live in 60 minutes.">
 <title>Naughty List</title>
+<meta property="og:title" content="Naughty List">
+<meta property="og:description" content="Coal for the naughty, presents for everyone else. Can you save Christmas?">
+<meta property="og:type" content="website">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Naughty List">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<meta property="og:image" content="https://grizzlypeaksoftware.github.io/naughty-list/icon-512.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Lilita+One&display=swap">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 <div id="app">
@@ -40,6 +51,7 @@
       <div class="row"><canvas class="ico" id="howCoal" width="96" height="96"></canvas><div><b>Name on the list?</b><br>Left thumb drops <em class="c">COAL</em></div></div>
       <div class="row"><canvas class="ico" id="howGift" width="96" height="96"></canvas><div><b>Everyone else?</b><br>Right thumb drops a <em class="g">PRESENT</em></div></div>
     </div>
+    <p class="tip">No auto-aim! Drop when the chimney hits the ring.</p>
     <button id="play" class="cta">&#9654; PLAY</button>
     <p class="best">TOP SCORE <b id="bestTitle">0</b></p>
     <a class="watch" href="https://www.youtube.com/watch?v=wDwFtABlA0w" target="_blank" rel="noopener">Built live in 60 minutes &mdash; watch how &#9654;</a>
@@ -52,12 +64,15 @@
       <div><small>SCORE</small><b id="finalScore">0</b></div>
       <div><small>TOP SCORE</small><b id="finalBest">0</b></div>
     </div>
+    <p class="stats" id="stats"></p>
     <p class="newbest hidden" id="newBest">★ NEW TOP SCORE ★</p>
     <button id="again" class="cta">PLAY AGAIN</button>
+    <button id="share" class="ghost">Challenge a friend</button>
     <a class="watch" href="https://www.youtube.com/watch?v=wDwFtABlA0w" target="_blank" rel="noopener">Built live in 60 minutes &mdash; watch how &#9654;</a>
   </section>
 </div>
-<script src="audio.js?v=6"></script>
-<script src="game.js?v=6"></script>
+<div id="rotate"><b>Turn your phone upright</b><span>Naughty List is a two-thumb, portrait game.</span></div>
+<script src="audio.js?v=8"></script>
+<script src="game.js?v=8"></script>
 </body>
 </html>
