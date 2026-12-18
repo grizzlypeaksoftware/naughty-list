@@ -2,19 +2,58 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#050a24">
+<meta name="description" content="Naughty List: coal for the naughty, presents for everyone else. A Christmas Eve arcade game built live in 60 minutes.">
 <title>Naughty List</title>
-<style>
-  html,body{height:100%;margin:0;background:#000;color:#fff;font-family:system-ui,sans-serif}
-  body{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;box-sizing:border-box}
-  h1{font-size:2.5rem;margin:0 0 12px;letter-spacing:.05em;text-transform:uppercase}
-  .bar{width:120px;height:6px;background:#CF303C;margin:0 0 20px}
-  p{margin:0;color:#bbb;font-size:1.1rem}
-</style>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <h1>Naughty List</h1>
-  <div class="bar"></div>
-  <p>Nothing here yet. This game gets built live, in 60 minutes.</p>
+<div id="app">
+  <canvas id="c" aria-label="Naughty List game"></canvas>
+
+  <div id="controls">
+    <button id="btnCoal" class="big coal" aria-label="Drop coal">
+      <canvas class="ico" width="144" height="144"></canvas>
+      <span class="lbl">COAL</span>
+      <span class="sub">on the list</span>
+      <kbd>A / &larr;</kbd>
+    </button>
+    <button id="btnGift" class="big gift" aria-label="Drop present">
+      <canvas class="ico" width="144" height="144"></canvas>
+      <span class="lbl">PRESENT</span>
+      <span class="sub">everyone else</span>
+      <kbd>D / &rarr;</kbd>
+    </button>
+  </div>
+
+  <button id="mute" aria-label="Toggle sound">♪</button>
+
+  <section id="title" class="screen">
+    <div class="logo"><span>NAUGHTY</span><span class="l2">LIST</span></div>
+    <p class="tag">It's Christmas Eve.<br>The sleigh flies itself. You handle the cargo.</p>
+    <div class="how">
+      <div class="row"><canvas class="ico" id="howCoal" width="96" height="96"></canvas><div><b>Name on the list?</b><br>Left thumb drops <em class="c">COAL</em></div></div>
+      <div class="row"><canvas class="ico" id="howGift" width="96" height="96"></canvas><div><b>Everyone else?</b><br>Right thumb drops a <em class="g">PRESENT</em></div></div>
+    </div>
+    <button id="play" class="cta">&#9654; PLAY</button>
+    <p class="best">TOP SCORE <b id="bestTitle">0</b></p>
+    <a class="watch" href="https://www.youtube.com/watch?v=wDwFtABlA0w" target="_blank" rel="noopener">Built live in 60 minutes &mdash; watch how &#9654;</a>
+  </section>
+
+  <section id="over" class="screen hidden">
+    <div class="cancel"><span>CHRISTMAS IS</span><span class="l2">CANCELLED</span></div>
+    <p class="rank" id="rank"></p>
+    <div class="scores">
+      <div><small>SCORE</small><b id="finalScore">0</b></div>
+      <div><small>TOP SCORE</small><b id="finalBest">0</b></div>
+    </div>
+    <p class="newbest hidden" id="newBest">★ NEW TOP SCORE ★</p>
+    <button id="again" class="cta">PLAY AGAIN</button>
+    <a class="watch" href="https://www.youtube.com/watch?v=wDwFtABlA0w" target="_blank" rel="noopener">Built live in 60 minutes &mdash; watch how &#9654;</a>
+  </section>
+</div>
+<script src="audio.js"></script>
+<script src="game.js"></script>
 </body>
 </html>
