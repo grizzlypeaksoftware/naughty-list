@@ -70,7 +70,7 @@ function resize() {
   L.chimTop = L.groundY - L.bodyH - L.roofH - 8 * S;
   const skyTop = L.scrollY + L.scrollH;
   L.sleighX = W * 0.3;
-  L.sleighY = skyTop + (L.chimTop - skyTop) * 0.3; L.dropY = L.sleighY + 30 * S;
+  L.sleighY = Math.max(skyTop + (L.chimTop - skyTop) * 0.3, Math.min(skyTop + 108 * S, L.chimTop - 120 * S)); L.dropY = L.sleighY + 30 * S;   // sleigh sits low enough to leave room under the list for the coaching banner
   L.spacing = Math.max(W * 0.64, L.houseW * 1.38);
   L.win = L.houseW * 0.5; L.perfect = L.houseW * 0.13;
   stars = [];
