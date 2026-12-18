@@ -45,7 +45,7 @@ const G = {
   list: ['Tim', 'Olga'], decoys: [], nice: EASY.filter(n => n !== 'Tim' && n !== 'Olga'), decoyChance: 0,
   houses: [], items: [], parts: [], floats: [], toSpawn: 0, spawnDelay: 0, speed: 60, scroll: 0,
   shake: 0, flash: 0, flashCol: '255,40,60', banner: null, listPop: 0, inter: 0, kick: 0, lastDrop: -1,
-  overT: 0, overShown: false, hints: 0, lastName: '', runKind: 0, runLen: 0, colIdx: 0, target: null, scorePop: 0,
+  overT: 0, overShown: false, hints: 0, lastName: '', runKind: 0, runLen: 0, colIdx: 0, target: null, scorePop: 0, used: new Set(),
   snowCover: 0, sinceSnow: 0, snowSeen: 0, balls: [], rush: 0, rushCd: 20, swapped: false, levelCount: 6, punch: 0, rings: [], freeze: { coal: 0, gift: 0 }, dread: 0, delivered: 0, bestMult: 1, smashed: 0, startedAt: -9,
 };
 let stars = [], flakes = [], shooting = null;
@@ -612,6 +612,7 @@ function drawBanner(dt) {
 
 /* ---------- rules ---------- */
 function makeList(lv) {
+  G.used = new Set(G.houses.map(h => h.name));          // fresh town each level (minus houses still on screen)
   const n = Math.min(2 + Math.floor(lv / 2), 5);
   if (lv < 3) {
     const s = shuffle(EASY);
@@ -636,13 +637,25 @@ function spawnHouse(x) {
     return;
   }
   G.sinceSnow++;
-  let naughty = Math.random() < 0.42;
-  if (G.runLen >= 3 && G.runKind === +naughty) naughty = !naughty;       // no long streaks of one kind
-  if (G.runKind === +naughty) G.runLen++; else { G.runKind = +naughty; G.runLen = 1; }
-  let name, tries = 0;
-  do { name = naughty ? pick(G.list) : (G.decoys.length && Math.random() < G.decoyChance ? pick(G.decoys) : pick(G.nice)); }
-  while (name === G.lastName && ++tries < 6);
-  G.lastName = name;
+  // one household per name: nobody appears twice in the same level
+  const unused = pool => pool.filter(n => !G.used.has(n));
+  const title = G.mode !== 'play', left = unused(G.list);
+  // each name on the list gets exactly one house, spread evenly through the level
+  let naughty = left.length > 0 && Math.random() < (title ? 0.4 : left.length / Math.max(left.length, G.toSpawn));
+  let name;
+  if (naughty) name = pick(left);
+  else {
+    const decoys = unused(G.decoys), nice = unused(G.nice);
+    if (decoys.length && (Math.random() < G.decoyChance || !nice.length)) name = pick(decoys);
+    else if (nice.length) name = pick(nice);
+    else {                                              // ran out of neighbours: borrow from anyone not on the list
+      const spare = unused(EASY.concat(...FAMS)).filter(n => !G.list.includes(n));
+      if (!spare.length) G.used = new Set(G.houses.map(h => h.name).concat(title ? [] : G.list.filter(n => G.used.has(n))));
+      name = spare.length ? pick(spare) : pick(G.nice.concat(G.decoys).filter(n => !G.used.has(n)).concat(G.nice).slice(0, 1).concat(G.nice.filter(n => !G.used.has(n))));
+    }
+  }
+  if (title && !left.length && unused(G.nice).length < 3) G.used = new Set(G.houses.map(h => h.name));   // the title screen loops forever
+  G.used.add(name);
   const c = HOUSE_COLS[G.colIdx++ % HOUSE_COLS.length];
   const style = pick(['gable', 'gable', 'hip', 'barn', 'steep', 'cottage']), side = Math.random() < 0.5 ? -1 : 1;
   const ws = style === 'steep' ? rand(0.8, 0.88) : style === 'cottage' ? rand(1, 1.08) : rand(0.88, 1.04);
@@ -660,7 +673,7 @@ function spawnHouse(x) {
 function swapName() {                                 // the list changes mid-flight: one name off, one name on
   const onScreen = G.houses.filter(h => h.state === 'open' || h.state === 'pending').map(h => h.name);
   const outs = G.list.filter(n => !onScreen.includes(n)), pool = G.decoys.length ? G.decoys : G.nice;
-  const ins = pool.filter(n => !onScreen.includes(n));
+  const ins = pool.filter(n => !onScreen.includes(n) && !G.used.has(n));
   if (!outs.length || !ins.length) return;
   const off = pick(outs), on = pick(ins);
   G.list[G.list.indexOf(off)] = on; pool.splice(pool.indexOf(on), 1); G.decoys.push(off);
