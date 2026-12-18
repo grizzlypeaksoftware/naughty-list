@@ -5,7 +5,8 @@ const $ = id => document.getElementById(id);
 const cv = $('c'), ctx = cv.getContext('2d');
 const app = $('app'), controls = $('controls');
 const btnCoal = $('btnCoal'), btnGift = $('btnGift');
-const FONT = 'ui-rounded,"Arial Rounded MT Bold","Trebuchet MS","Segoe UI",system-ui,sans-serif';
+let fontsReady = false;
+const FONT = '"Fredoka",ui-rounded,"Arial Rounded MT Bold","Trebuchet MS","Segoe UI",system-ui,sans-serif';
 const TAU = Math.PI * 2;
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = a => a[(Math.random() * a.length) | 0];
@@ -45,7 +46,7 @@ const G = {
   houses: [], items: [], parts: [], floats: [], toSpawn: 0, spawnDelay: 0, speed: 60, scroll: 0,
   shake: 0, flash: 0, flashCol: '255,40,60', banner: null, listPop: 0, inter: 0, kick: 0, lastDrop: -1,
   overT: 0, overShown: false, hints: 0, lastName: '', runKind: 0, runLen: 0, colIdx: 0, target: null, scorePop: 0,
-  snowCover: 0, sinceSnow: 0, snowSeen: 0, balls: [], rush: 0, rushCd: 20, swapped: false, levelCount: 6,
+  snowCover: 0, sinceSnow: 0, snowSeen: 0, balls: [], rush: 0, rushCd: 20, swapped: false, levelCount: 6, punch: 0, rings: [],
 };
 let stars = [], flakes = [], shooting = null;
 
@@ -92,7 +93,7 @@ function glow(x, y, r, col, a) {
   ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
 }
 function outlined(txt, x, y, size, fill, stroke, lw) {
-  ctx.font = `900 ${size}px ${FONT}`; ctx.lineJoin = 'round';
+  ctx.font = fontsReady ? `400 ${size}px "Lilita One",${FONT}` : `900 ${size}px ${FONT}`; ctx.lineJoin = 'round';
   ctx.lineWidth = lw || size * 0.22; ctx.strokeStyle = stroke || '#0a1030';
   ctx.strokeText(txt, x, y); ctx.fillStyle = fill; ctx.fillText(txt, x, y);
 }
@@ -180,6 +181,13 @@ function drawGround() {
   ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, H); ctx.lineTo(0, gy);
   for (let x = 0; x <= W + 8; x += 8) { const wx = x + G.scroll; ctx.lineTo(x, gy - 5 * S + Math.sin(wx * 0.02) * 4 * S + Math.sin(wx * 0.053) * 2 * S); }
   ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#fff';                               // snow sparkle
+  for (let i = 0; i < 16; i++) {
+    const gx = ((i * 97.3 - G.scroll) % (W + 40) + W + 40) % (W + 40) - 20, yy = gy + 4 * S + hash(i) * 22 * S;
+    const a = Math.max(0, Math.sin(G.t * (2 + hash(i + 5) * 3) + i * 2.1)), r = (1 + hash(i + 2) * 2) * S * a;
+    ctx.globalAlpha = a; ctx.fillRect(gx - r * 2.2, yy - r * 0.35, r * 4.4, r * 0.7); ctx.fillRect(gx - r * 0.35, yy - r * 2.2, r * 0.7, r * 4.4);
+  }
+  ctx.globalAlpha = 1;
 }
 function drawSnow(t, dt) {
   ctx.fillStyle = '#fff';
@@ -467,13 +475,14 @@ function drawParts(dt) {
     const p = G.parts[i]; p.life += dt;
     if (p.life >= p.max) { G.parts.splice(i, 1); continue; }
     const k = 1 - p.life / p.max;
-    p.x += p.vx * dt - (p.kind === 'trail' ? 0 : G.speed * dt * 0.5); p.y += p.vy * dt; p.rot += p.vr * dt;
+    p.x += p.vx * dt - (p.kind === 'trail' ? 0 : p.kind === 'smoke' ? G.speed * dt : G.speed * dt * 0.5); p.y += p.vy * dt; p.rot += p.vr * dt;
     if (p.kind === 'confetti') { p.vy += 420 * S * dt; p.vx *= 0.985; }
-    else if (p.kind === 'soot') { p.vy -= 60 * S * dt; p.vx *= 0.94; p.vy *= 0.96; }
+    else if (p.kind === 'soot' || p.kind === 'smoke') { p.vy -= 60 * S * dt; p.vx *= 0.94; p.vy *= 0.96; }
     else if (p.kind === 'spark') { p.vy += 200 * S * dt; }
     ctx.globalAlpha = Math.min(1, k * 1.6);
     if (p.kind === 'confetti') { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = p.col; ctx.fillRect(-p.size, -p.size * 0.5, p.size * 2, p.size); ctx.restore(); }
     else if (p.kind === 'soot') { ctx.fillStyle = p.col; circ(ctx, p.x, p.y, p.size * (1.2 + (1 - k) * 3)); }
+    else if (p.kind === 'smoke') { ctx.globalAlpha = k * 0.3; ctx.fillStyle = p.col; circ(ctx, p.x, p.y, p.size * (1.2 + (1 - k) * 3.5)); }
     else { ctx.fillStyle = p.col; const s = p.size * k * (p.kind === 'trail' ? 0.8 : 1); ctx.fillRect(p.x - s / 2, p.y - s * 1.6, s, s * 3.2); ctx.fillRect(p.x - s * 1.6, p.y - s / 2, s * 3.2, s); }
   }
   ctx.globalAlpha = 1;
@@ -526,7 +535,7 @@ function drawList(t) {
     ctx.fillStyle = rg; rr(rx, y - 4 * S, rw, h + 8 * S, rw / 2); ctx.fill();
   }
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.font = `900 ${12 * S}px ${FONT}`; ctx.fillStyle = '#c0182e';
+  ctx.font = fontsReady ? `400 ${14 * S}px "Lilita One",${FONT}` : `900 ${12 * S}px ${FONT}`; ctx.fillStyle = '#c0182e';
   ctx.fillText('✶  N A U G H T Y   L I S T  ✶', W / 2, y + 13 * S);
   ctx.strokeStyle = 'rgba(192,24,46,.45)'; ctx.lineWidth = 1.2; line(x + rw + 12, y + 23 * S, x + w - rw - 12, y + 23 * S);
   const n = G.list.length, rows = n > 3 ? 2 : 1, per = Math.ceil(n / rows);
@@ -562,7 +571,7 @@ function drawBanner(dt) {
   ctx.globalAlpha = k > 0.8 ? (1 - k) / 0.2 : 1;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   const y = L.sleighY + (L.chimTop - L.sleighY) * 0.55;
-  let size = 46 * S * sc; ctx.font = `900 ${size}px ${FONT}`;
+  let size = 50 * S * sc; ctx.font = fontsReady ? `400 ${size}px "Lilita One",${FONT}` : `900 ${size}px ${FONT}`;
   const tw = ctx.measureText(b.big).width; if (tw > W * 0.92) size *= W * 0.92 / tw;
   ctx.save(); ctx.translate(W / 2, y); ctx.rotate(-0.05);
   outlined(b.big, 0, 0, size, b.col || '#ffd166', '#7a0f20', size * 0.2);
@@ -675,7 +684,7 @@ function smash(h) {
   burst(h.x, y + 20 * S, 46, 'confetti', { s0: 120, s1: 480, life: 1.4, col: ['#fff', '#e6eeff', '#bcd0ff'] });
   burst(h.x, y, 18, 'soot', { up: true, s0: 30, s1: 160 }); burst(h.x, y, 16, 'spark', { s0: 100, s1: 380 });
   floater('SMASHED!', h.x, y - 30 * S, '#9fe8ff', 30, 1.5); floater('+' + pts, h.x, y - 62 * S, '#ffd166', 24, 1.5);
-  G.shake = 0.6; G.flash = 0.5; G.flashCol = '170,220,255';
+  G.shake = 0.6; G.flash = 0.5; G.flashCol = '170,220,255'; G.punch = 2; G.rings.push({ x: h.x, y: y, t: 0, col: '170,220,255' });
   AudioSys.smash(); AudioSys.cheer(true);
   if (navigator.vibrate) navigator.vibrate(40);
 }
@@ -697,7 +706,8 @@ function snowHit() {
 function good(h, type, perfect) {
   G.streak++;
   const m = Math.min(5, 1 + Math.floor(G.streak / 5)), up = m > G.mult; G.mult = m;
-  const pts = 10 * m * (perfect ? 2 : 1); G.score += pts; G.scorePop = 1;
+  const pts = 10 * m * (perfect ? 2 : 1); G.score += pts; G.scorePop = 1; G.punch = perfect ? 1.6 : 1;
+  G.rings.push({ x: aimX(h), y: aimY(h), t: 0, col: perfect ? '140,255,170' : type === 'coal' ? '200,210,235' : '255,220,120' });
   if (perfect) { burst(aimX(h), aimY(h), 22, 'spark', { s0: 120, s1: 420, life: 1 }); AudioSys.perfect(); G.flash = Math.max(G.flash, 0.22); G.flashCol = '140,255,170'; }
   G.spirit = Math.min(100, G.spirit + (perfect ? 7 : 3.5));
   const y = aimY(h) + 8 * S;
@@ -817,6 +827,9 @@ function update(dt) {
   // sleigh sparkle trail
   const hot = G.mode === 'play' && G.mult >= 3;
   if (Math.random() < dt * (hot ? 70 : 28)) G.parts.push({ kind: 'trail', x: L.sleighX - 54 * S, y: L.sleighY + rand(-6, 28) * S, vx: -rand(60, 150) * S, vy: rand(-12, 26) * S, life: 0, max: rand(0.4, 0.9), size: rand(1.5, 3.4) * S * (hot ? 1.5 : 1), rot: 0, vr: 0, col: pick(hot ? ['#ff9f43', '#ff5e3a', '#ffd166', '#fff'] : ['#fff7c2', '#ffd166', '#fff', '#9fe8ff']) });
+  for (const h of G.houses) if (h.kind !== 'snowman' && Math.random() < dt * 5) G.parts.push({ kind: 'smoke', x: aimX(h) + rand(-5, 5) * S, y: aimY(h) - 2 * S, vx: rand(-8, 8) * S, vy: -rand(18, 40) * S, life: 0, max: rand(0.9, 1.6), size: rand(3, 5) * S, rot: 0, vr: 0, col: '#c9d2ea' });
+  for (let i = G.rings.length - 1; i >= 0; i--) { const r = G.rings[i]; r.t += dt; r.x -= G.speed * dt; if (r.t > 0.5) G.rings.splice(i, 1); }
+  G.punch = Math.max(0, G.punch - dt * 6);
   G.kick = Math.max(0, G.kick - dt * 5); G.shake = Math.max(0, G.shake - dt * 2.6); G.flash = Math.max(0, G.flash - dt * 1.5);
   G.listPop = Math.max(0, G.listPop - dt * 0.9); G.scorePop = Math.max(0, G.scorePop - dt * 4);
   G.shownSpirit = lerp(G.shownSpirit, G.spirit, 1 - Math.exp(-dt * 8));
@@ -831,6 +844,7 @@ function render(dt) {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.save();
   if (G.shake > 0) ctx.translate(rand(-1, 1) * G.shake * 12 * S, rand(-1, 1) * G.shake * 12 * S);
+  if (G.punch > 0) { const z = 1 + Math.min(1.6, G.punch) * 0.022; ctx.translate(W / 2, H * 0.6); ctx.scale(z, z); ctx.translate(-W / 2, -H * 0.6); }
   drawSky(t); drawHills();
   for (const h of G.houses) h.kind === 'snowman' ? drawSnowman(h, t) : drawHouse(h, t);
   drawGround();
@@ -843,7 +857,12 @@ function render(dt) {
     const p = b.t / b.dur, bx = lerp(b.sx, W / 2, p), by = lerp(b.sy, L.scrollY + L.scrollH / 2, p) - Math.sin(p * Math.PI) * 50 * S;
     ctx.fillStyle = '#fff'; circ(ctx, bx, by, (7 + p * 22) * S); ctx.fillStyle = 'rgba(130,160,235,.4)'; circ(ctx, bx + 3 * S, by + 3 * S, (4 + p * 14) * S);
   }
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (const r of G.rings) { const k = r.t / 0.5; ctx.strokeStyle = `rgba(${r.col},${1 - k})`; ctx.lineWidth = (7 - k * 6) * S; ctx.beginPath(); ctx.arc(r.x, r.y, (12 + k * 95) * S, 0, TAU); ctx.stroke(); }
+  ctx.restore();
   drawParts(dt); drawSnow(t, dt);
+  const vg = ctx.createRadialGradient(W / 2, H * 0.5, H * 0.32, W / 2, H * 0.5, H * 0.78);   // soft vignette
+  vg.addColorStop(0, 'rgba(2,4,20,0)'); vg.addColorStop(1, 'rgba(2,4,20,.5)'); ctx.fillStyle = vg; ctx.fillRect(0, 0, W, L.groundY);
   if (G.rush > 0) {
     ctx.strokeStyle = `rgba(255,255,255,${0.35 * Math.min(1, G.rush)})`; ctx.lineWidth = 2 * S;
     for (let i = 0; i < 22; i++) { const yy = hash(i + Math.floor(t * 14) * 7.3) * L.groundY, xx = hash(i * 3.1 + Math.floor(t * 14)) * W * 1.3; line(xx, yy, xx - 70 * S, yy + 12 * S); }
@@ -902,6 +921,7 @@ icon(btnCoal.querySelector('canvas'), drawCoal); icon(btnGift.querySelector('can
 icon($('howCoal'), drawCoal); icon($('howGift'), (c, x, y, s) => drawPresent(c, x, y + s * 1.5, s * 0.9, 0));
 $('bestTitle').textContent = best;
 resize();
+if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('700 20px Fredoka'), document.fonts.load('400 20px "Lilita One"')]).then(() => { fontsReady = document.fonts.check('400 20px "Lilita One"'); }).catch(() => {});
 if (location.hash === '#play') startGame();
 window.__NL = G;
 requestAnimationFrame(frame);

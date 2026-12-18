@@ -11,9 +11,9 @@ const AudioSys = (() => {
       if (!AC) return false;
       ac = new AC();
       const comp = ac.createDynamicsCompressor();
-      out = ac.createGain(); out.gain.value = muted ? 0 : 0.72;
+      out = ac.createGain(); out.gain.value = muted ? 0 : 0.65;
       out.connect(comp); comp.connect(ac.destination);
-      mus = ac.createGain(); mus.gain.value = 0.55; mus.connect(out);
+      mus = ac.createGain(); mus.gain.value = 0.61; mus.connect(out);
       nbuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
       const d = nbuf.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -205,7 +205,7 @@ const AudioSys = (() => {
 
   function setMuted(m) {
     muted = m; try { localStorage.setItem('naughtylist.muted', m ? '1' : '0'); } catch (e) {}
-    if (out) out.gain.value = m ? 0 : 0.72;
+    if (out) out.gain.value = m ? 0 : 0.65;
   }
   function suspend() { if (ac && ac.state === 'running') ac.suspend(); }
   function resume() { if (ac && ac.state === 'suspended') ac.resume(); }
