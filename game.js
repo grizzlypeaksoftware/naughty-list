@@ -219,7 +219,7 @@ function roofY(h, x) {                                // y of the roof surface a
 }
 const aimX = h => h.x + h.chimOff;
 const aimY = h => h.kind === 'snowman' ? L.groundY - 84 * S : L.groundY - L.bodyH * h.bhs - L.roofH * h.rhs - h.chimUp * S;
-const tolFor = () => (G.level <= 1 ? 31 : G.level <= 3 ? 26 : 23) * S;   // how forgiving the chimney is
+const tolFor = () => (G.level <= 1 ? 38 : G.level <= 3 ? 32 : 28) * S;   // how forgiving the chimney is
 function leadFor(h) {                                 // how far ahead of the sleigh the chimney must be when you let go
   const d = Math.max(10, aimY(h) - L.dropY), v0 = 80 * S, g = 1500 * S;
   return G.speed * (-v0 + Math.sqrt(v0 * v0 + 2 * g * d)) / g;
@@ -344,6 +344,7 @@ function drawTarget(h, t) {
   ctx.strokeStyle = `rgba(${col},${0.3 * fade})`; ctx.setLineDash([3 * S, 9 * S]); ctx.lineDashOffset = -t * 50; ctx.lineWidth = 2 * S;
   line(L.sleighX, L.dropY, L.sleighX, L.groundY - 8 * S);
   ctx.restore();
+  if (inZone && G.hints > 0) { ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; outlined('DROP!', gx, ct - 24 * S, (19 + 3 * p) * S, '#8dffb0', '#0a1030', 5); }
 }
 /* the villain: an evil snowman. He hurls a freezing snowball at the sleigh, and buries your list if you let him pass. */
 function drawSnowman(h, t) {
@@ -577,8 +578,13 @@ function drawList(t) {
     const r = Math.floor(i / per), inRow = r === rows - 1 ? n - per * (rows - 1) : per, c = i - r * per;
     const cxp = ax + aw * (c + 0.5) / inRow, cyp = ay + rh * (r + 0.5);
     const k = pop > 0 ? 1 + Math.max(0, Math.sin((pop * 2 - i * 0.12) * Math.PI)) * 0.25 : 1;
-    ctx.font = `900 ${fs * k}px ${FONT}`; ctx.fillStyle = '#2a1608'; ctx.fillText(G.list[i], cxp, cyp);
+    ctx.font = `900 ${fs * k}px ${FONT}`;
     const tw = ctx.measureText(G.list[i]).width;
+    if (coaching() && G.target.name === G.list[i]) {     // tutorial: this is the name on the house below
+      ctx.fillStyle = `rgba(255,205,40,${0.6 + 0.3 * Math.sin(t * 10)})`; rr(cxp - tw / 2 - 7 * S, cyp - fs * 0.6, tw + 14 * S, fs * 1.2, 7 * S); ctx.fill();
+      ctx.strokeStyle = '#c0182e'; ctx.lineWidth = 2.5 * S; ctx.stroke();
+    }
+    ctx.fillStyle = '#2a1608'; ctx.fillText(G.list[i], cxp, cyp);
     ctx.strokeStyle = '#c0182e'; ctx.lineWidth = 2 * S; ctx.beginPath();
     for (let u = 0; u <= 1.001; u += 0.1) { const px = cxp - tw / 2 + tw * u, py = cyp + fs * 0.52 + Math.sin(u * 14 + i) * 1.5 * S; u ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
     ctx.stroke();
@@ -595,6 +601,22 @@ function drawList(t) {
     ctx.restore();
   }
 }
+/* the first few houses of every game spell the rule out: is this name on the list or not? */
+const coaching = () => G.mode === 'play' && G.hints > 0 && G.target && G.target.kind !== 'snowman';
+function drawCoach(t) {
+  if (!coaching() || G.snowCover > 0) return;
+  const h = G.target, txt = h.naughty ? `${h.name} is ON the list  →  COAL` : `${h.name} is NOT on the list  →  PRESENT`;
+  let fs = 15 * S; ctx.font = `700 ${fs}px ${FONT}`;
+  const maxW = W - 30 - fs * 2.6; let tw = ctx.measureText(txt).width;
+  if (tw > maxW) { fs *= maxW / tw; ctx.font = `700 ${fs}px ${FONT}`; tw = ctx.measureText(txt).width; }
+  const ic = fs * 1.5, pw = tw + ic + fs * 1.9, ph = fs * 2.1, x = W / 2 - pw / 2, y = L.scrollY + L.scrollH + 9 * S;
+  ctx.fillStyle = 'rgba(0,0,20,.4)'; rr(x + 2, y + 3, pw, ph, ph / 2); ctx.fill();
+  ctx.fillStyle = h.naughty ? '#2b2f40' : '#12703a'; rr(x, y, pw, ph, ph / 2); ctx.fill();
+  ctx.strokeStyle = h.naughty ? `rgba(255,209,102,${0.7 + 0.3 * Math.sin(t * 8)})` : `rgba(141,255,176,${0.7 + 0.3 * Math.sin(t * 8)})`; ctx.lineWidth = 2.5 * S; ctx.stroke();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff'; ctx.fillText(txt, x + fs * 0.8, y + ph / 2 + fs * 0.05);
+  const s = ic / 24, ix = x + pw - fs * 0.6 - ic / 2, iy = y + ph / 2;
+  h.naughty ? drawCoal(ctx, ix, iy + s, s * 0.95, 0) : drawPresent(ctx, ix, iy + s * 2.4, s * 0.86, 0);
+}
 function drawBanner(dt) {
   const b = G.banner; if (!b) return;
   b.t += dt; if (b.t > b.max) { G.banner = null; return; }
@@ -606,7 +628,7 @@ function drawBanner(dt) {
   const tw = ctx.measureText(b.big).width; if (tw > W * 0.92) size *= W * 0.92 / tw;
   ctx.save(); ctx.translate(W / 2, y); ctx.rotate(-0.05);
   outlined(b.big, 0, 0, size, b.col || '#ffd166', '#7a0f20', size * 0.2);
-  if (b.small) outlined(b.small, 0, size * 0.85, 17 * S, '#fff', '#0a1030', 5);
+  if (b.small) outlined(b.small, 0, size * 0.85, Math.min(17 * S, W * 0.92 / (b.small.length * 0.56)), '#fff', '#0a1030', 5);
   ctx.restore(); ctx.globalAlpha = 1;
 }
 
@@ -724,7 +746,7 @@ function bonk(it, y, onRoof) {                        // cargo that didn't find 
   if (G.mode !== 'play') return;
   onRoof ? AudioSys.tok() : AudioSys.plop();
   floater(onRoof ? pick(['BONK!', 'OFF THE ROOF!', 'MISSED THE CHIMNEY!']) : pick(['NOBODY HOME!', 'SPLAT!', 'INTO THE SNOW!']), it.x, y - 26 * S, '#cfe0ff', 16, 0.9);
-  G.streak = 0; G.mult = 1; G.spirit -= onRoof ? 4 : 2;
+  G.streak = 0; G.mult = 1; G.spirit -= onRoof ? 2 : 1;
   if (G.spirit <= 0) { G.spirit = 0; gameOver(); }
 }
 function smash(h) {
@@ -749,7 +771,7 @@ function ballPos(b) {
 }
 function sleighHit() {                                // the freezing snowball lands: one thumb is iced over
   const type = Math.random() < 0.6 ? 'gift' : 'coal';
-  G.freeze[type] = 2.4; G.streak = 0; G.mult = 1; G.spirit -= 6;
+  G.freeze[type] = 2; G.streak = 0; G.mult = 1; G.spirit -= 4;
   G.shake = 1; G.flash = 0.6; G.flashCol = '150,210,255'; G.kick = 2;
   burst(L.sleighX, L.sleighY, 44, 'confetti', { s0: 100, s1: 460, life: 1.2, col: ['#fff', '#e6eeff', '#9fd8ff'] });
   floater(type === 'gift' ? 'PRESENTS FROZEN!' : 'COAL FROZEN!', W / 2, L.sleighY + 62 * S, '#9fe8ff', 26, 1.6);
@@ -758,11 +780,11 @@ function sleighHit() {                                // the freezing snowball l
   if (G.spirit <= 0) { G.spirit = 0; gameOver(); }
 }
 function snowHit() {
-  G.snowCover = 5; G.streak = 0; G.mult = 1; G.spirit -= 10;
+  G.snowCover = 4; G.streak = 0; G.mult = 1; G.spirit -= 7;
   G.shake = 0.9; G.flash = 0.5; G.flashCol = '200,225,255';
   burst(W / 2, L.scrollY + L.scrollH / 2, 50, 'confetti', { s0: 80, s1: 420, life: 1.3, col: ['#fff', '#e6eeff', '#bcd0ff'] });
   floater('LIST SNOWED IN!', W / 2, L.scrollY + L.scrollH + 26 * S, '#9fe8ff', 24, 1.6);
-  floater('−10 SPIRIT', W / 2, L.scrollY + L.scrollH + 54 * S, '#ff6b7a', 16, 1.3);
+  floater('−7 SPIRIT', W / 2, L.scrollY + L.scrollH + 54 * S, '#ff6b7a', 16, 1.3);
   AudioSys.splat();
   if (navigator.vibrate) navigator.vibrate([50, 30, 90]);
   if (G.spirit <= 0) { G.spirit = 0; gameOver(); }
@@ -773,7 +795,7 @@ function good(h, type, perfect) {
   const pts = 10 * m * (perfect ? 2 : 1); G.score += pts; G.scorePop = 1; G.punch = perfect ? 1.6 : 1;
   G.rings.push({ x: aimX(h), y: aimY(h), t: 0, col: perfect ? '140,255,170' : type === 'coal' ? '200,210,235' : '255,220,120' });
   if (perfect) { burst(aimX(h), aimY(h), 22, 'spark', { s0: 120, s1: 420, life: 1 }); AudioSys.perfect(); G.flash = Math.max(G.flash, 0.22); G.flashCol = '140,255,170'; }
-  G.spirit = Math.min(100, G.spirit + (perfect ? 7 : 3.5));
+  G.spirit = Math.min(100, G.spirit + (perfect ? 9 : 5));
   const y = aimY(h) + 8 * S;
   burst(h.x, y + L.roofH, 26 + m * 6, 'confetti', { up: true, s0: 120, s1: 380, life: 1.5 });
   burst(h.x, y, 10, 'spark', { up: true });
@@ -784,12 +806,13 @@ function good(h, type, perfect) {
   if (G.hints > 0) G.hints--;
 }
 function bad(h, why) {
-  G.streak = 0; G.mult = 1; G.spirit -= why === 'miss' ? 16 : 22;
+  G.streak = 0; G.mult = 1; G.spirit -= why === 'miss' ? 12 : 16;
   G.shake = 1; G.flash = 0.6; G.flashCol = '255,30,50';
   const y = aimY(h) + 8 * S;
-  const msg = why === 'miss' ? `MISSED ${h.name.toUpperCase()}!` : why === 'coal' ? `${h.name.toUpperCase()} WAS NICE!` : `${h.name.toUpperCase()} IS NAUGHTY!`;
-  floater(msg, h.x, y - 8 * S, '#ff6b7a', 22, 1.7);
-  floater(why === 'miss' ? '−16 SPIRIT' : '−22 SPIRIT', W / 2, L.top + 62 * S, '#ff6b7a', 16, 1.2);
+  const msg = why === 'miss' ? `MISSED ${h.name.toUpperCase()}!` : why === 'coal' ? `${h.name.toUpperCase()} ISN'T ON THE LIST!` : `${h.name.toUpperCase()} IS ON THE LIST!`;
+  floater(msg, why === 'miss' ? h.x : W / 2, y - 8 * S, '#ff6b7a', why === 'miss' ? 22 : 18, 1.9);
+  if (why !== 'miss') floater(why === 'coal' ? 'They wanted a PRESENT' : 'That one gets COAL', W / 2, y + 16 * S, '#fff', 15, 1.9);
+  floater(why === 'miss' ? '−12 SPIRIT' : '−16 SPIRIT', W / 2, L.top + 62 * S, '#ff6b7a', 16, 1.2);
   burst(h.x, y + L.roofH, 12, 'soot', { up: true, s0: 20, s1: 100 });
   AudioSys.wail();
   if (navigator.vibrate) navigator.vibrate([70, 40, 140]);
@@ -801,18 +824,18 @@ function startGame() {
   if (G.mode === 'play' && G.t - G.startedAt < 0.6) return;      // a tap and a key press can both fire
   AudioSys.init();
   Object.assign(G, { mode: 'play', score: 0, spirit: 100, shownSpirit: 100, level: 1, streak: 0, mult: 1, houses: [], items: [], floats: [],
-    toSpawn: 6, spawnDelay: 1.5, inter: 0, overT: 0, overShown: false, hints: 4, lastName: '', runLen: 0, flash: 0, shake: 0, listPop: 1,
+    toSpawn: 6, spawnDelay: 1.5, inter: 0, overT: 0, overShown: false, hints: 6, lastName: '', runLen: 0, flash: 0, shake: 0, listPop: 1,
     snowCover: 0, sinceSnow: 0, snowSeen: 0, balls: [], rush: 0, rushCd: 16, swapped: false, levelCount: 6, freeze: { coal: 0, gift: 0 }, dread: 0, rings: [], delivered: 0, bestMult: 1, smashed: 0, startedAt: G.t, parts: [] });
   makeList(1);
   $('title').classList.add('hidden'); $('over').classList.add('hidden');
-  setBanner('CHRISTMAS EVE!', 'Check the list. Check it twice.', '#ffd166', 2.2);
+  setBanner('CHRISTMAS EVE!', 'Name on the list? COAL. If not, PRESENT.', '#ffd166', 2.2);
   AudioSys.setLevel(1); AudioSys.musicStart(); AudioSys.fanfare();
 }
 function nextLevel() {
   G.level++; G.inter = 0; G.snowCover = 0; G.sinceSnow = Math.min(G.sinceSnow, 2);
   makeList(G.level);
   G.toSpawn = Math.min(6 + (G.level - 1) * 2, 16); G.spawnDelay = 1.3; G.listPop = 1;
-  const bonus = 25 * (G.level - 1); G.score += bonus; G.scorePop = 1; G.spirit = Math.min(100, G.spirit + 12); G.swapped = false; G.levelCount = G.toSpawn;
+  const bonus = 25 * (G.level - 1); G.score += bonus; G.scorePop = 1; G.spirit = Math.min(100, G.spirit + 18); G.swapped = false; G.levelCount = G.toSpawn;
   setBanner('NEW LIST!', `Level ${G.level}  ·  +${bonus} bonus`, '#7dffb0');
   G.flash = 0.35; G.flashCol = '120,255,180';
   burst(W / 2, L.scrollY + L.scrollH, 40, 'confetti', { s0: 80, s1: 360, life: 1.5 });
@@ -847,7 +870,7 @@ function update(dt) {
     if (G.rushCd <= 0 && G.rush <= 0 && G.toSpawn > 3) { G.rush = 5; G.rushCd = rand(16, 26); setBanner('BLIZZARD!', 'Hold on tight!', '#bfe6ff', 1.5); AudioSys.gust(); }
   }
   G.rush = Math.max(0, G.rush - dt);
-  const want = title ? W * 0.17 : W * Math.min(0.235 + 0.036 * (G.level - 1), 0.6) * (G.rush > 0 ? 1.38 : 1);
+  const want = title ? W * 0.17 : W * Math.min(0.2 + 0.03 * (G.level - 1), 0.52) * (G.rush > 0 ? 1.3 : 1);
   G.speed = lerp(G.speed, want * ts, 1 - Math.exp(-dt * 2.5));
   const dx = G.speed * dt; G.scroll += dx;
   for (const h of G.houses) { h.x -= dx; h.anim += dt; }
@@ -924,7 +947,7 @@ function update(dt) {
   G.shownSpirit = lerp(G.shownSpirit, G.spirit, 1 - Math.exp(-dt * 8));
   // the spirit fades on its own — only deliveries keep Christmas alive
   if (G.mode === 'play' && G.houses.some(h => h.state === 'open')) {
-    G.spirit -= (0.7 + 0.15 * G.level) * dt;
+    G.spirit -= (G.level <= 1 ? 0.25 : 0.35 + 0.1 * G.level) * dt;   // level 1 is for learning
     if (G.spirit <= 0) { G.spirit = 0; gameOver(); }
   }
 }
@@ -969,7 +992,7 @@ function render(dt) {
   if (G.mode === 'over') { ctx.fillStyle = `rgba(3,5,24,${Math.min(0.55, G.overT * 0.5)})`; ctx.fillRect(0, 0, W, H); }
   drawFloats(dt);
   ctx.restore();
-  if (G.mode !== 'title') { drawHUD(t); drawList(t); }
+  if (G.mode !== 'title') { drawHUD(t); drawList(t); drawCoach(t); }
   drawBanner(dt);
   if (G.flash > 0) { ctx.fillStyle = `rgba(${G.flashCol},${G.flash * 0.45})`; ctx.fillRect(0, 0, W, H); }
   if (G.mode === 'play' && G.spirit <= 40) {           // danger vignette

@@ -13,6 +13,8 @@ Houses scroll by under the sleigh, each with a name on it. The naughty list is a
 - **Name on the list?** Left thumb drops **coal**.
 - **Everyone else?** Right thumb drops a **present**.
 
+The first few houses of every game coach you: a banner says whether the name is on the list and which button to press, and the matching name lights up on the list.
+
 There is no auto-aim. Cargo falls straight down, so let go when the chimney reaches the ring (it turns green when the timing is right). A dead-centre drop is a PERFECT for double points.
 
 Wrong cargo, a missed house or a drop that bounces off the roof costs Christmas spirit, and the spirit also fades slowly on its own. If it reaches zero, Christmas is cancelled.
