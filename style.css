@@ -89,3 +89,10 @@ body{font-family:"Fredoka",ui-rounded,"Arial Rounded MT Bold","Trebuchet MS","Se
 .scores small{display:block;font-weight:700;font-size:11px;letter-spacing:.14em;color:#9fb4e8}
 .scores b{font-family:"Lilita One",inherit;font-size:clamp(34px,5.6dvh,48px);font-weight:400;color:#fff}
 .newbest{margin:0;font-family:"Lilita One",inherit;font-weight:400;letter-spacing:.05em;font-size:clamp(17px,2.6dvh,22px);color:#ffd166;text-shadow:0 0 18px rgba(255,209,102,.9);animation:pulse .4s ease-in-out infinite alternate}
+
+/* a button the snowman has frozen solid */
+.big.frozen{filter:saturate(.25) brightness(1.15);animation:shiver .09s linear infinite alternate;
+  box-shadow:0 7px 0 #2b5f96,0 0 0 4px #bfe6ff inset,0 0 30px rgba(150,215,255,.9)}
+.big.frozen::after{content:"\2744  FROZEN";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;border-radius:inherit;
+  font-family:"Lilita One",inherit;font-size:clamp(20px,3.2dvh,28px);letter-spacing:.08em;color:#0b3a6b;text-shadow:0 2px 0 #fff;
+  background:linear-gradient(135deg,rgba(225,245,255,.92),rgba(140,205,255,.86) 50%,rgba(225,245,255,.92))}

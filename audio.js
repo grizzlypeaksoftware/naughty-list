@@ -169,11 +169,35 @@ const AudioSys = (() => {
     noise(t, 0.18, 0.3, 'lowpass', 700, 0.8, out, 200);
     osc('sine', 200, t, 0.12, 0.2, out, 90);
   }
-  function evil() {               // the snowman's nasty little laugh
+  function evil() {               // the snowman arrives: a low dissonant sting, a growl, and a slow deep laugh
     if (!ok()) return; const t = ac.currentTime;
-    for (let i = 0; i < 5; i++)
-      voice(t + i * 0.13, 0.11, [[0, 190 - i * 14], [0.11, 130 - i * 10]], [[650, 520, 4], [1100, 950, 4]], 0.5, [22, 6]);
-    osc('sawtooth', 62, t, 0.7, 0.12, out, 48);
+    [55, 58.3, 77.8, 110, 116.5].forEach(f => osc('sawtooth', f, t, 1.5, 0.15, out, f * 0.93));
+    noise(t, 1.4, 0.32, 'lowpass', 140, 1.2, out, 900);
+    osc('sine', 41, t, 1.6, 0.6, out, 33);
+    osc('sine', 1865, t, 1.1, 0.035, out, 1720); osc('sine', 1976, t, 1.1, 0.035, out, 1800);
+    for (let i = 0; i < 4; i++)
+      voice(t + 0.3 + i * 0.24, 0.2, [[0, 118 - i * 10], [0.2, 74 - i * 6]], [[480, 360, 5], [860, 700, 5]], 0.7, [32, 12]);
+  }
+  function throwS() {             // snowball leaves his claw
+    if (!ok()) return; const t = ac.currentTime;
+    noise(t, 0.45, 0.4, 'bandpass', 400, 1.5, out, 2800);
+    osc('sine', 300, t, 0.4, 0.2, out, 900);
+  }
+  function freeze() {             // sleigh hit: a button ices over
+    if (!ok()) return; const t = ac.currentTime;
+    noise(t, 0.3, 0.6, 'highpass', 5000, 1);
+    noise(t, 0.2, 0.5, 'lowpass', 900, 0.7, out, 200);
+    [3136, 2637, 2093, 1568].forEach((f, i) => osc('triangle', f, t + i * 0.05, 0.3, 0.12));
+    osc('sine', 130, t, 0.3, 0.5, out, 50);
+  }
+  function block() {              // snowball swatted out of the air
+    if (!ok()) return; const t = ac.currentTime;
+    noise(t, 0.18, 0.5, 'bandpass', 1800, 0.8, out, 500);
+    osc('square', 520, t, 0.1, 0.12, out, 1040); osc('triangle', 1568, t + 0.06, 0.25, 0.12);
+  }
+  function clink() {              // tapping a frozen button
+    if (!ok()) return; const t = ac.currentTime;
+    osc('triangle', 2400, t, 0.06, 0.1); noise(t, 0.04, 0.15, 'highpass', 6000, 1);
   }
   function smash() {              // snowman explodes
     if (!ok()) return; const t = ac.currentTime;
@@ -248,6 +272,6 @@ const AudioSys = (() => {
   function suspend() { if (ac && ac.state === 'running') ac.suspend(); if (silentEl) silentEl.pause(); }
   function resume() { unlock(); }
 
-  return { init, thunk, tok, jingle, chime, cheer, wail, plop, fanfare, combo, gameOver, evil, smash, splat, perfect, gust,
+  return { init, thunk, tok, jingle, chime, cheer, wail, plop, fanfare, combo, gameOver, evil, throwS, freeze, block, clink, smash, splat, perfect, gust,
            musicStart, musicStop, setLevel, setMuted, isMuted: () => muted, suspend, resume, state: () => (ac ? ac.state : 'none') };
 })();

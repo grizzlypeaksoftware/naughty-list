@@ -46,7 +46,7 @@ const G = {
   houses: [], items: [], parts: [], floats: [], toSpawn: 0, spawnDelay: 0, speed: 60, scroll: 0,
   shake: 0, flash: 0, flashCol: '255,40,60', banner: null, listPop: 0, inter: 0, kick: 0, lastDrop: -1,
   overT: 0, overShown: false, hints: 0, lastName: '', runKind: 0, runLen: 0, colIdx: 0, target: null, scorePop: 0,
-  snowCover: 0, sinceSnow: 0, snowSeen: 0, balls: [], rush: 0, rushCd: 20, swapped: false, levelCount: 6, punch: 0, rings: [],
+  snowCover: 0, sinceSnow: 0, snowSeen: 0, balls: [], rush: 0, rushCd: 20, swapped: false, levelCount: 6, punch: 0, rings: [], freeze: { coal: 0, gift: 0 }, dread: 0,
 };
 let stars = [], flakes = [], shooting = null;
 
@@ -218,7 +218,7 @@ function roofY(h, x) {                                // y of the roof surface a
   return g.top;
 }
 const aimX = h => h.x + h.chimOff;
-const aimY = h => h.kind === 'snowman' ? L.groundY - 64 * S : L.groundY - L.bodyH * h.bhs - L.roofH * h.rhs - h.chimUp * S;
+const aimY = h => h.kind === 'snowman' ? L.groundY - 84 * S : L.groundY - L.bodyH * h.bhs - L.roofH * h.rhs - h.chimUp * S;
 const tolFor = () => (G.level <= 1 ? 31 : G.level <= 3 ? 26 : 23) * S;   // how forgiving the chimney is
 function leadFor(h) {                                 // how far ahead of the sleigh the chimney must be when you let go
   const d = Math.max(10, aimY(h) - L.dropY), v0 = 80 * S, g = 1500 * S;
@@ -345,34 +345,65 @@ function drawTarget(h, t) {
   line(L.sleighX, L.dropY, L.sleighX, L.groundY - 8 * S);
   ctx.restore();
 }
-/* the villain: an evil snowman who snowballs your list unless you coal him first */
+/* the villain: an evil snowman. He hurls a freezing snowball at the sleigh, and buries your list if you let him pass. */
 function drawSnowman(h, t) {
   const gy = L.groundY;
-  if (h.state === 'right') {                       // smashed: a slushy pile and a sad hat
-    ctx.fillStyle = '#e6eeff'; ell(h.x, gy - 5 * S, 30 * S, 8 * S);
-    ctx.save(); ctx.translate(h.x + 8 * S, gy - 12 * S); ctx.rotate(0.5);
-    ctx.fillStyle = '#15161c'; ctx.fillRect(-9 * S, -12 * S, 18 * S, 13 * S); ctx.fillRect(-14 * S, 0, 28 * S, 3 * S); ctx.restore();
+  if (h.state === 'right') {                       // smashed: slush, a broken hat, two dying embers
+    ctx.fillStyle = '#e6eeff'; ell(h.x, gy - 5 * S, 40 * S, 10 * S); ctx.fillStyle = '#cfdcf7'; ell(h.x - 12 * S, gy - 10 * S, 14 * S, 8 * S); ell(h.x + 16 * S, gy - 8 * S, 11 * S, 6 * S);
+    ctx.save(); ctx.translate(h.x + 10 * S, gy - 16 * S); ctx.rotate(0.6);
+    ctx.fillStyle = '#15161c'; ctx.fillRect(-12 * S, -18 * S, 24 * S, 19 * S); ctx.fillRect(-18 * S, 0, 36 * S, 4 * S); ctx.fillStyle = '#9b3bff'; ctx.fillRect(-12 * S, -6 * S, 24 * S, 4 * S); ctx.restore();
+    const e = Math.max(0, 1 - h.anim * 0.8); ctx.fillStyle = `rgba(255,40,50,${e})`; circ(ctx, h.x - 14 * S, gy - 10 * S, 3 * S); circ(ctx, h.x - 4 * S, gy - 13 * S, 3 * S);
     return;
   }
-  const laugh = h.state === 'wrong' || h.state === 'missed';
-  const b = Math.sin(t * (laugh ? 20 : 5) + h.seed) * (laugh ? 2.5 : 1.2), wv = Math.sin(t * 8 + h.seed) * 4;
-  ctx.save(); ctx.translate(h.x, gy + 2 * S); ctx.scale(S * 1.3, S * 1.3); ctx.lineCap = 'round';
-  glow(0, -40, 62, '170,70,255', 0.4 + 0.15 * Math.sin(t * 6));
+  const laugh = h.state === 'wrong' || h.state === 'missed', wind = h.threw ? 0 : (h.wind || 0);
+  const b = Math.sin(t * (laugh ? 20 : 5) + h.seed) * (laugh ? 2.5 : 1.2), wv = Math.sin(t * 7 + h.seed) * 3;
+  const pulse = 0.5 + 0.5 * Math.sin(t * 6 + h.seed);
+  ctx.save(); ctx.translate(h.x, gy + 3 * S); ctx.scale(S * 1.62, S * 1.62); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(0, -42, 78, '160,50,255', 0.42 + 0.2 * pulse); ctx.restore();
+  ctx.fillStyle = 'rgba(30,0,70,.45)'; ell(0, -1, 27, 5);
   ctx.translate(0, b);
-  ctx.strokeStyle = '#4a2f1a'; ctx.lineWidth = 2.6;
-  line(-11, -36, -27, -48 + wv); line(-27, -48 + wv, -33, -53 + wv); line(-27, -48 + wv, -23, -56 + wv);
-  line(11, -36, 27, -49 - wv);
-  if (!laugh) { ctx.fillStyle = '#fff'; circ(ctx, 29, -53 - wv, 6.5); ctx.fillStyle = 'rgba(120,150,230,.35)'; circ(ctx, 31, -51 - wv, 4); }
-  ctx.fillStyle = '#eef4ff'; circ(ctx, 0, -15, 18); circ(ctx, 0, -39, 13.5); circ(ctx, 0, -58, 10.5);
-  ctx.fillStyle = 'rgba(110,130,220,.22)'; circ(ctx, 5, -11, 13); circ(ctx, 4, -36, 9); circ(ctx, 3, -56, 7);
-  ctx.fillStyle = '#1b1c22'; circ(ctx, 0, -43, 1.7); circ(ctx, 0, -36, 1.7); circ(ctx, 0, -20, 1.9);
-  ctx.fillStyle = '#ff1f33'; circ(ctx, -4.2, -60, 2.4); circ(ctx, 4.2, -60, 2.4);
-  ctx.fillStyle = '#fff'; circ(ctx, -3.6, -60.6, 0.8); circ(ctx, 4.8, -60.6, 0.8);
-  ctx.strokeStyle = '#15161c'; ctx.lineWidth = 2.2; line(-9, -65.5, -2, -62); line(9, -65.5, 2, -62);
-  ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-6, -53.5); ctx.lineTo(-3, -51 + (laugh ? 2 : 0)); ctx.lineTo(0, -53.5); ctx.lineTo(3, -51 + (laugh ? 2 : 0)); ctx.lineTo(6, -53.5); ctx.stroke();
-  ctx.fillStyle = '#ff8a2a'; ctx.beginPath(); ctx.moveTo(0, -58.5); ctx.lineTo(10, -56.5); ctx.lineTo(0, -55); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = '#15161c'; ctx.fillRect(-8.5, -81, 17, 14); ctx.fillRect(-13, -68, 26, 3.2);
-  ctx.fillStyle = '#9b3bff'; ctx.fillRect(-8.5, -72, 17, 3.2);
+  // jagged ice growing out of his back
+  ctx.fillStyle = '#7fc4ff';
+  for (const [x1, y1, x2, y2, x3, y3] of [[10, -26, 30, -40, 16, -14], [12, -10, 34, -12, 14, -2], [8, -44, 24, -60, 14, -36], [-12, -8, -30, -4, -12, 0]]) { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(x3, y3); ctx.closePath(); ctx.fill(); }
+  ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.moveTo(10, -26); ctx.lineTo(30, -40); ctx.lineTo(13, -22); ctx.closePath(); ctx.fill();
+  // clawed stick arms — the left one winds up and throws
+  const claw = (ax, ay, hx, hy) => { ctx.strokeStyle = '#1d120a'; ctx.lineWidth = 4.4; line(ax, ay, hx, hy); ctx.strokeStyle = '#4a2f1a'; ctx.lineWidth = 2.8; line(ax, ay, hx, hy);
+    const an = Math.atan2(hy - ay, hx - ax); ctx.lineWidth = 1.8; for (const d of [-0.6, 0, 0.6]) line(hx, hy, hx + Math.cos(an + d) * 7, hy + Math.sin(an + d) * 7); };
+  claw(11, -38, 29, -50 - wv);
+  const hxL = -30 + wind * 10, hyL = -50 + wv - wind * 16; claw(-11, -38, hxL, hyL);
+  if (!h.threw && !laugh) {                           // the snowball charging up in his claw
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(hxL - 3, hyL - 6, 12 + wind * 14, '140,210,255', 0.4 + wind * 0.6); ctx.restore();
+    ctx.fillStyle = '#fff'; circ(ctx, hxL - 3, hyL - 6, 6 + wind * 2.5); ctx.fillStyle = 'rgba(110,160,240,.5)'; circ(ctx, hxL - 1, hyL - 4, 3.6);
+  }
+  // body: three snowballs with cold purple shading
+  for (const [cy, r] of [[-15, 19], [-40, 14.5], [-60, 11.5]]) {
+    const g = ctx.createRadialGradient(-r * 0.35, cy - r * 0.4, r * 0.1, 0, cy, r); g.addColorStop(0, '#ffffff'); g.addColorStop(0.6, '#dfe8ff'); g.addColorStop(1, '#8f8ad8');
+    ctx.fillStyle = g; circ(ctx, 0, cy, r); ctx.strokeStyle = '#3d3578'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(0, cy, r, 0, TAU); ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(70,60,150,.65)'; ctx.lineWidth = 1;         // cracks
+  ctx.beginPath(); ctx.moveTo(-8, -24); ctx.lineTo(-3, -18); ctx.lineTo(-7, -11); ctx.lineTo(-2, -5); ctx.moveTo(7, -46); ctx.lineTo(4, -41); ctx.lineTo(8, -36); ctx.stroke();
+  ctx.fillStyle = '#16121f'; circ(ctx, 0, -44, 2); circ(ctx, 0, -36.5, 2); circ(ctx, 0, -21, 2.2);
+  // tattered scarf
+  ctx.fillStyle = '#7a1fd6'; ctx.beginPath(); ctx.moveTo(-11, -53); ctx.quadraticCurveTo(0, -48, 11, -53); ctx.lineTo(11, -49); ctx.quadraticCurveTo(0, -44, -11, -49); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(7, -50); ctx.lineTo(17 + wv, -42); ctx.lineTo(13 + wv, -40); ctx.lineTo(18 + wv, -34); ctx.lineTo(9, -41); ctx.closePath(); ctx.fill();
+  // face: burning eyes, heavy brows, a mouth full of icicle teeth
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(-4.5, -63, 9, '255,30,40', 0.6 + 0.4 * pulse); glow(4.5, -63, 9, '255,30,40', 0.6 + 0.4 * pulse); ctx.restore();
+  ctx.fillStyle = '#ff1f33';
+  ctx.beginPath(); ctx.moveTo(-8, -65.5); ctx.lineTo(-1.5, -62.5); ctx.lineTo(-6, -60.5); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(8, -65.5); ctx.lineTo(1.5, -62.5); ctx.lineTo(6, -60.5); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#ffe066'; circ(ctx, -4.8, -62.8, 1); circ(ctx, 4.8, -62.8, 1);
+  ctx.strokeStyle = '#16121f'; ctx.lineWidth = 2.6; line(-10, -68.5, -1.5, -64.5); line(10, -68.5, 1.5, -64.5);
+  const open = laugh ? 4.5 + Math.abs(Math.sin(t * 20)) * 2.5 : 2.6 + wind * 2.5;
+  ctx.fillStyle = '#16121f'; ctx.beginPath(); ctx.moveTo(-7.5, -56.5); ctx.quadraticCurveTo(0, -54.5, 7.5, -56.5); ctx.quadraticCurveTo(0, -56.5 + open * 2.2, -7.5, -56.5); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#fff';
+  for (let i = 0; i < 5; i++) { const tx = -6 + i * 3; ctx.beginPath(); ctx.moveTo(tx - 1.3, -56.2); ctx.lineTo(tx + 1.3, -56.2); ctx.lineTo(tx, -56.2 + Math.min(open, 3.2)); ctx.closePath(); ctx.fill(); }
+  ctx.fillStyle = '#ff7a1a'; ctx.beginPath(); ctx.moveTo(-1.5, -61); ctx.lineTo(-13, -57); ctx.lineTo(-1.5, -57.5); ctx.closePath(); ctx.fill();
+  // crooked top hat
+  ctx.save(); ctx.translate(0, -70); ctx.rotate(-0.16);
+  ctx.fillStyle = '#16121f'; ctx.fillRect(-9.5, -17, 19, 17); ctx.fillRect(-14.5, -1.5, 29, 3.6);
+  ctx.fillStyle = '#9b3bff'; ctx.fillRect(-9.5, -6.5, 19, 3.6); ctx.fillStyle = `rgba(220,170,255,${0.4 + 0.6 * pulse})`; ctx.fillRect(-2, -6.5, 4, 3.6);
+  ctx.fillStyle = '#16121f'; ctx.beginPath(); ctx.moveTo(-9.5, -17); ctx.lineTo(-6, -20.5); ctx.lineTo(-2, -17); ctx.lineTo(3, -21); ctx.lineTo(9.5, -17); ctx.closePath(); ctx.fill();
+  ctx.restore();
   ctx.restore();
   if (G.mode === 'play' && G.target === h) drawTarget(h, t);
 }
@@ -599,7 +630,9 @@ function spawnHouse(x) {
   if (G.mode === 'play' && G.level >= 2 && G.sinceSnow >= 4 && Math.random() < 0.34) {
     G.sinceSnow = 0; G.snowSeen++;
     G.houses.push({ kind: 'snowman', x, name: 'Snowman', naughty: true, state: 'open', anim: 0, chimOff: 0, seed: rand(0, 9) });
-    AudioSys.evil(); setBanner('EVIL SNOWMAN!', 'Smash him with COAL!', '#9fe8ff', 1.7);
+    AudioSys.evil(); setBanner('EVIL SNOWMAN!', 'Block his snowball, then COAL him!', '#d7a8ff', 2);
+    G.flash = 0.7; G.flashCol = '150,40,255'; G.shake = 0.5;
+    if (navigator.vibrate) navigator.vibrate([30, 40, 30, 40, 120]);
     return;
   }
   G.sinceSnow++;
@@ -647,7 +680,10 @@ function targetHouse() {                              // the next chimney you co
 }
 function drop(type, auto) {
   if (G.mode !== 'play' && !auto) return;
-  if (!auto) { if (G.t - G.lastDrop < 0.22) return; G.lastDrop = G.t; }
+  if (!auto) {
+    if (G.freeze[type] > 0) { AudioSys.clink(); floater('FROZEN!', type === 'coal' ? W * 0.27 : W * 0.73, L.groundY - 20 * S, '#9fe8ff', 20, 0.6); return; }
+    if (G.t - G.lastDrop < 0.22) return; G.lastDrop = G.t;
+  }
   G.items.push({ type, x: L.sleighX, y: L.dropY, t: 0, rot: rand(0, TAU), vr: rand(-9, 9), vy: 80 * S });
   G.kick = 1;
   if (!auto) {
@@ -689,9 +725,24 @@ function smash(h) {
   if (navigator.vibrate) navigator.vibrate(40);
 }
 function snowAttack(h) {
-  G.balls.push({ sx: h.x + 30 * S, sy: aimY(h), t: 0, dur: 0.55 });
+  G.balls.push({ sx: h.x - 30 * S, sy: aimY(h) - 30 * S, t: 0, dur: 0.55 });
   floater('MWAHAHA!', h.x, aimY(h) - 34 * S, '#c79bff', 24, 1.4);
   AudioSys.evil();
+}
+function ballPos(b) {
+  const p = Math.min(1, b.t / b.dur), toSleigh = b.kind === 'sleigh';
+  const tx = toSleigh ? L.sleighX : W / 2, ty = toSleigh ? L.dropY + 4 * S : L.scrollY + L.scrollH / 2;
+  return { p, x: lerp(b.sx, tx, p), y: lerp(b.sy, ty, p) - Math.sin(p * Math.PI) * (toSleigh ? 46 : 50) * S };
+}
+function sleighHit() {                                // the freezing snowball lands: one thumb is iced over
+  const type = Math.random() < 0.6 ? 'gift' : 'coal';
+  G.freeze[type] = 2.4; G.streak = 0; G.mult = 1; G.spirit -= 6;
+  G.shake = 1; G.flash = 0.6; G.flashCol = '150,210,255'; G.kick = 2;
+  burst(L.sleighX, L.sleighY, 44, 'confetti', { s0: 100, s1: 460, life: 1.2, col: ['#fff', '#e6eeff', '#9fd8ff'] });
+  floater(type === 'gift' ? 'PRESENTS FROZEN!' : 'COAL FROZEN!', W / 2, L.sleighY + 62 * S, '#9fe8ff', 26, 1.6);
+  AudioSys.freeze();
+  if (navigator.vibrate) navigator.vibrate([80, 30, 80]);
+  if (G.spirit <= 0) { G.spirit = 0; gameOver(); }
 }
 function snowHit() {
   G.snowCover = 5; G.streak = 0; G.mult = 1; G.spirit -= 10;
@@ -737,7 +788,7 @@ function startGame() {
   AudioSys.init();
   Object.assign(G, { mode: 'play', score: 0, spirit: 100, shownSpirit: 100, level: 1, streak: 0, mult: 1, houses: [], items: [], floats: [],
     toSpawn: 6, spawnDelay: 1.5, inter: 0, overT: 0, overShown: false, hints: 4, lastName: '', runLen: 0, flash: 0, shake: 0, listPop: 1,
-    snowCover: 0, sinceSnow: 0, snowSeen: 0, balls: [], rush: 0, rushCd: 16, swapped: false, levelCount: 6 });
+    snowCover: 0, sinceSnow: 0, snowSeen: 0, balls: [], rush: 0, rushCd: 16, swapped: false, levelCount: 6, freeze: { coal: 0, gift: 0 }, dread: 0, rings: [] });
   makeList(1);
   $('title').classList.add('hidden'); $('over').classList.add('hidden');
   setBanner('CHRISTMAS EVE!', 'Check the list. Check it twice.', '#ffd166', 2.2);
@@ -755,7 +806,7 @@ function nextLevel() {
 }
 function gameOver() {
   G.mode = 'over'; G.overT = 0; G.overShown = false; G.target = null;
-  btnCoal.classList.remove('hint'); btnGift.classList.remove('hint');
+  for (const bt of [btnCoal, btnGift]) bt.classList.remove('hint', 'frozen');
   AudioSys.musicStop(); AudioSys.gameOver();
   G.newBest = G.score > best;
   if (G.newBest) { best = G.score; try { localStorage.setItem('naughtylist.best', String(best)); } catch (e) {} }
@@ -821,8 +872,31 @@ function update(dt) {
   }
   for (let i = G.balls.length - 1; i >= 0; i--) {      // snowballs flying at the list
     const b = G.balls[i]; b.t += dt;
-    if (b.t >= b.dur) { G.balls.splice(i, 1); if (G.mode === 'play') snowHit(); }
+    if (b.kind === 'sleigh' && G.mode === 'play') {     // any cargo you drop into its path swats it out of the air
+      const q = ballPos(b), k = G.items.findIndex(it => Math.hypot(it.x - q.x, it.y - q.y) < 64 * S);
+      if (k >= 0) {
+        G.items.splice(k, 1); G.balls.splice(i, 1); G.score += 15 * G.mult; G.scorePop = 1; G.punch = 1.4;
+        burst(q.x, q.y, 34, 'confetti', { s0: 80, s1: 420, life: 1, col: ['#fff', '#e6eeff', '#9fd8ff'] });
+        G.rings.push({ x: q.x, y: q.y, t: 0, col: '170,220,255' });
+        floater('BLOCKED!', q.x + 40 * S, q.y + 30 * S, '#8dffb0', 26, 1.1); floater('+' + 15 * G.mult, q.x + 40 * S, q.y + 4 * S, '#ffd166', 18, 1.1);
+        AudioSys.block(); continue;
+      }
+    }
+    if (b.t >= b.dur) { G.balls.splice(i, 1); if (G.mode === 'play') (b.kind === 'sleigh' ? sleighHit : snowHit)(); }
   }
+  // the snowman winds up and throws as soon as he is on screen
+  let dread = 0;
+  for (const h of G.houses) {
+    if (h.kind !== 'snowman' || h.state !== 'open') continue;
+    dread = 1;
+    if (play && !h.threw && h.x < W * 0.97) {
+      h.wind = (h.wind || 0) + dt / 0.6;
+      if (h.wind >= 1) { h.threw = true; G.balls.push({ kind: 'sleigh', sx: h.x - 40 * S, sy: aimY(h) - 40 * S, t: 0, dur: 1.15 }); AudioSys.throwS(); floater('INCOMING!', L.sleighX + 70 * S, L.sleighY + 70 * S, '#ff6b7a', 20, 0.9); }
+    }
+  }
+  G.dread = lerp(G.dread, dread, 1 - Math.exp(-dt * 5));
+  for (const k of ['coal', 'gift']) G.freeze[k] = Math.max(0, G.freeze[k] - dt);
+  btnCoal.classList.toggle('frozen', G.freeze.coal > 0 && G.mode === 'play'); btnGift.classList.toggle('frozen', G.freeze.gift > 0 && G.mode === 'play');
   if (G.snowCover > 0) G.snowCover = Math.max(0, G.snowCover - dt);
   // sleigh sparkle trail
   const hot = G.mode === 'play' && G.mult >= 3;
@@ -854,8 +928,13 @@ function render(dt) {
     it.type === 'coal' ? drawCoal(ctx, it.x, it.y, sc, it.rot) : drawPresent(ctx, it.x, it.y, sc, it.rot * 0.4);
   }
   for (const b of G.balls) {
-    const p = b.t / b.dur, bx = lerp(b.sx, W / 2, p), by = lerp(b.sy, L.scrollY + L.scrollH / 2, p) - Math.sin(p * Math.PI) * 50 * S;
-    ctx.fillStyle = '#fff'; circ(ctx, bx, by, (7 + p * 22) * S); ctx.fillStyle = 'rgba(130,160,235,.4)'; circ(ctx, bx + 3 * S, by + 3 * S, (4 + p * 14) * S);
+    const q = ballPos(b), r = b.kind === 'sleigh' ? 12 * S : (7 + q.p * 22) * S;
+    if (b.kind === 'sleigh') {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(q.x, q.y, 34 * S, '140,210,255', 0.75);
+      ctx.strokeStyle = `rgba(255,80,90,${0.5 + 0.5 * Math.sin(t * 30)})`; ctx.lineWidth = 3 * S; ctx.beginPath(); ctx.arc(q.x, q.y, 20 * S, 0, TAU); ctx.stroke(); ctx.restore();
+      if (Math.random() < 0.7) G.parts.push({ kind: 'trail', x: q.x, y: q.y, vx: rand(-30, 30) * S, vy: rand(-30, 30) * S, life: 0, max: 0.4, size: rand(2, 4) * S, rot: 0, vr: 0, col: '#bfe6ff' });
+    }
+    ctx.fillStyle = '#fff'; circ(ctx, q.x, q.y, r); ctx.fillStyle = 'rgba(130,160,235,.45)'; circ(ctx, q.x + r * 0.25, q.y + r * 0.25, r * 0.62);
   }
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   for (const r of G.rings) { const k = r.t / 0.5; ctx.strokeStyle = `rgba(${r.col},${1 - k})`; ctx.lineWidth = (7 - k * 6) * S; ctx.beginPath(); ctx.arc(r.x, r.y, (12 + k * 95) * S, 0, TAU); ctx.stroke(); }
@@ -866,6 +945,11 @@ function render(dt) {
   if (G.rush > 0) {
     ctx.strokeStyle = `rgba(255,255,255,${0.35 * Math.min(1, G.rush)})`; ctx.lineWidth = 2 * S;
     for (let i = 0; i < 22; i++) { const yy = hash(i + Math.floor(t * 14) * 7.3) * L.groundY, xx = hash(i * 3.1 + Math.floor(t * 14)) * W * 1.3; line(xx, yy, xx - 70 * S, yy + 12 * S); }
+  }
+  if (G.dread > 0.02) {
+    const dg = ctx.createRadialGradient(W / 2, H * 0.5, H * 0.2, W / 2, H * 0.5, H * 0.75);
+    dg.addColorStop(0, 'rgba(60,0,110,0)'); dg.addColorStop(1, `rgba(70,0,130,${(0.5 + 0.12 * Math.sin(t * 7)) * G.dread})`);
+    ctx.fillStyle = dg; ctx.fillRect(0, 0, W, H);
   }
   if (G.mode === 'over') { ctx.fillStyle = `rgba(3,5,24,${Math.min(0.55, G.overT * 0.5)})`; ctx.fillRect(0, 0, W, H); }
   drawFloats(dt);
