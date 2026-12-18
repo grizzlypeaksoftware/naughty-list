@@ -987,7 +987,9 @@ for (const id of ['play', 'again']) {
 }
 const muteBtn = $('mute');
 const syncMute = () => muteBtn.classList.toggle('off', AudioSys.isMuted());
-muteBtn.addEventListener('click', () => { AudioSys.init(); AudioSys.setMuted(!AudioSys.isMuted()); syncMute(); });
+// if the phone still hasn't let audio start, the sound button flashes until a tap wakes it
+setInterval(() => { const st = AudioSys.state(); muteBtn.classList.toggle('asleep', G.mode === 'play' && st !== 'running'); if (location.hash === '#debug') $('dbg').textContent = AudioSys.debug(); }, 400);
+muteBtn.addEventListener('click', () => { const asleep = AudioSys.state() !== 'running'; AudioSys.init(); if (asleep && !AudioSys.isMuted()) { AudioSys.jingle(); return; } AudioSys.setMuted(!AudioSys.isMuted()); syncMute(); if (!AudioSys.isMuted()) AudioSys.jingle(); });
 syncMute();
 window.addEventListener('keydown', e => {
   if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;

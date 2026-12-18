@@ -3,21 +3,24 @@ const AudioSys = (() => {
   'use strict';
   let ac = null, out = null, mus = null, nbuf = null;
   let muted = false, musTimer = null, step = 0, nextT = 0, tempo = 118;
-  try { muted = localStorage.getItem('naughtylist.muted') === '1'; } catch (e) {}
 
+  let stuck = 0;
+  function build() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return false;
+    ac = new AC();
+    out = ac.createGain(); out.gain.value = muted ? 0 : 0.65;
+    try { const comp = ac.createDynamicsCompressor(); out.connect(comp); comp.connect(ac.destination); }
+    catch (e) { out.connect(ac.destination); }
+    mus = ac.createGain(); mus.gain.value = 0.61; mus.connect(out);
+    nbuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+    const d = nbuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    nextT = 0; primed = false;
+    return true;
+  }
   function init() {
-    if (!ac) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return false;
-      ac = new AC();
-      const comp = ac.createDynamicsCompressor();
-      out = ac.createGain(); out.gain.value = muted ? 0 : 0.65;
-      out.connect(comp); comp.connect(ac.destination);
-      mus = ac.createGain(); mus.gain.value = 0.61; mus.connect(out);
-      nbuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
-      const d = nbuf.getChannelData(0);
-      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    }
+    if (!ac && !build()) return false;
     unlock();
     return true;
   }
@@ -30,16 +33,18 @@ const AudioSys = (() => {
         the media channel; newer iOS also has navigator.audioSession for this. */
   let silentEl = null, primed = false;
   function silentWav() {
-    const n = 4000, b = new Uint8Array(44 + n), v = new DataView(b.buffer);
+    const rate = 22050, n = rate, b = new Uint8Array(44 + n * 2), v = new DataView(b.buffer);   // 1s, 16-bit mono, all zeros
     const str = (o, t) => { for (let i = 0; i < t.length; i++) b[o + i] = t.charCodeAt(i); };
-    str(0, 'RIFF'); v.setUint32(4, 36 + n, true); str(8, 'WAVEfmt '); v.setUint32(16, 16, true);
-    v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true);
-    v.setUint16(32, 1, true); v.setUint16(34, 8, true); str(36, 'data'); v.setUint32(40, n, true);
-    b.fill(128, 44);
+    str(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); str(8, 'WAVEfmt '); v.setUint32(16, 16, true);
+    v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true);
+    v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, 'data'); v.setUint32(40, n * 2, true);
     return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
   }
   function unlock() {
     if (!ac) return;
+    // a context that refuses to wake after a couple of real taps gets thrown away and rebuilt inside this tap
+    if (ac.state !== 'running' && ++stuck >= 3) { stuck = 0; try { ac.close(); } catch (e) {} ac = null; if (!build()) return; }
+    if (ac.state === 'running') stuck = 0;
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
     if (ac.state !== 'running') { try { const p = ac.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
     if (!primed || ac.state !== 'running') {
@@ -266,12 +271,13 @@ const AudioSys = (() => {
   function setLevel(n) { tempo = Math.min(118 + (n - 1) * 7, 190); }
 
   function setMuted(m) {
-    muted = m; try { localStorage.setItem('naughtylist.muted', m ? '1' : '0'); } catch (e) {}
+    muted = m;
     if (out) out.gain.value = m ? 0 : 0.65;
   }
   function suspend() { if (ac && ac.state === 'running') ac.suspend(); if (silentEl) silentEl.pause(); }
   function resume() { unlock(); }
 
   return { init, thunk, tok, jingle, chime, cheer, wail, plop, fanfare, combo, gameOver, evil, throwS, freeze, block, clink, smash, splat, perfect, gust,
-           musicStart, musicStop, setLevel, setMuted, isMuted: () => muted, suspend, resume, state: () => (ac ? ac.state : 'none') };
+           musicStart, musicStop, setLevel, setMuted, isMuted: () => muted, suspend, resume, state: () => (ac ? ac.state : 'none'),
+           debug: () => `ctx:${ac ? ac.state : 'none'} t:${ac ? ac.currentTime.toFixed(1) : '-'} sr:${ac ? ac.sampleRate : '-'} muted:${muted} el:${silentEl ? (silentEl.paused ? 'paused' : 'playing') : 'none'} sess:${navigator.audioSession ? navigator.audioSession.type : 'n/a'}` };
 })();
